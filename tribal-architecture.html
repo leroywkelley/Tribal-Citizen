@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tribal Government Citizen Services Platform — Salesforce Architecture</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #FAFBFC;
+    min-height: 100vh;
+    padding: 40px 24px 60px;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(0,0,0,0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,0,0,0.018) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none; z-index: 0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 32px; }
+  .header-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, #0EA5E9 0%, #8B5CF6 33%, #10B981 66%, #F59E0B 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .header h1 {
+    font-size: 34px; font-weight: 800; color: #0F172A;
+    line-height: 1.2; letter-spacing: -0.5px; margin-bottom: 10px;
+  }
+  .header p {
+    font-size: 14px; color: #64748B; max-width: 560px;
+    margin: 0 auto; line-height: 1.55;
+  }
+
+  /* Video */
+  .video-wrap {
+    margin-bottom: 20px; border-radius: 12px; overflow: hidden;
+    border: 1px solid #E2E8F0; background: #000;
+  }
+  .video-bar {
+    padding: 10px 20px; background: #FFF;
+    display: flex; align-items: center; gap: 8;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  .video-bar span:first-child { font-size: 14px; }
+  .video-bar span:last-child { font-size: 13px; font-weight: 700; color: #0F172A; }
+  .video-container { position: relative; padding-bottom: 56.25%; height: 0; }
+  .video-container iframe {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;
+  }
+
+  /* Nav instructions */
+  .nav-instructions {
+    display: flex; align-items: center; justify-content: center; gap: 20px;
+    padding: 12px 20px; margin-bottom: 24px;
+    background: #FFF; border-radius: 10px; border: 1px solid #E2E8F0;
+    flex-wrap: wrap;
+  }
+  .nav-item { display: flex; align-items: center; gap: 8px; }
+  .nav-icon {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: #F1F5F9; display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+  .nav-text { font-size: 12px; color: #64748B; }
+  .nav-text strong { font-weight: 600; color: #334155; }
+  .nav-sep { width: 1px; height: 16px; background: #E2E8F0; }
+
+  /* Layer cards */
+  .layer-card {
+    background: #FFF; border-radius: 14px;
+    border: 1.5px solid #E8ECF1;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+  }
+  .layer-card.active { transform: scale(1.008); }
+  .layer-card.dimmed { opacity: 0.45; }
+  .layer-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px 24px 0;
+  }
+  .layer-number {
+    width: 44px; height: 44px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 800; letter-spacing: -0.5px;
+    flex-shrink: 0; transition: all 0.3s ease;
+  }
+  .layer-title { font-size: 16px; font-weight: 700; color: #0F172A; line-height: 1.25; }
+  .layer-subtitle {
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.5px; margin-top: 2px;
+  }
+  .layer-toggle {
+    width: 28px; height: 28px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s ease; font-size: 12px; color: #94A3B8;
+  }
+  .layer-desc {
+    padding: 8px 24px 14px 82px;
+    font-size: 12.5px; color: #64748B; line-height: 1.5;
+  }
+
+  /* Chips */
+  .chips { padding: 0 24px 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 12px; border-radius: 8px;
+    background: #F8FAFC; border: 1px solid #EEF2F6;
+    transition: all 0.2s ease; font-size: 12px;
+  }
+  .chip .chip-icon { font-size: 12px; }
+  .chip .chip-name { font-size: 12px; font-weight: 600; color: #334155; }
+  .chip-dot {
+    width: 6px; height: 6px; border-radius: 2px; flex-shrink: 0;
+  }
+
+  /* Expanded content */
+  .expanded-content {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .expanded-content.open { max-height: 1400px; }
+  .expanded-inner { padding: 0 24px 24px; padding-top: 18px; }
+
+  /* Product detail cards grid */
+  .product-grid { display: grid; gap: 10px; }
+  .product-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .product-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .product-card { padding: 14px 16px; border-radius: 10px; }
+  .product-card-title {
+    font-size: 13px; font-weight: 700; color: #1E293B;
+    margin-bottom: 5px; display: flex; align-items: center; gap: 6px;
+  }
+  .product-card-title .p-icon { font-size: 14px; }
+  .product-card-desc { font-size: 11.5px; color: #64748B; line-height: 1.5; }
+
+  /* Narrative callout */
+  .narrative {
+    margin-top: 16px; padding: 16px 18px;
+    border-radius: 0 10px 10px 0;
+  }
+  .narrative-label {
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;
+  }
+  .narrative-text { font-size: 12px; color: #475569; line-height: 1.65; }
+
+  /* Category cards */
+  .category-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .category-card {
+    padding: 14px 16px; border-radius: 10px;
+    background: #F8FAFC; border: 1px solid #EEF2F6;
+  }
+  .category-label {
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .category-item {
+    font-size: 12px; color: #475569; line-height: 1.3; padding: 4px 0;
+  }
+  .category-item:not(:last-child) { border-bottom: 1px solid #F1F5F9; }
+
+  /* Connector */
+  .connector {
+    display: flex; justify-content: center; padding: 5px 0;
+  }
+  .connector-inner { display: flex; flex-direction: column; align-items: center; }
+  .connector-line { width: 1.5px; height: 10px; }
+  .connector-arrow {
+    width: 8px; height: 8px;
+    border-left: 1.5px solid; border-bottom: 1.5px solid;
+    transform: rotate(-45deg); margin-top: -3px;
+  }
+
+  /* Legend */
+  .legend {
+    margin-top: 32px; padding: 14px 24px;
+    background: #FFF; border-radius: 12px; border: 1px solid #E2E8F0;
+    display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer; transition: opacity 0.3s ease;
+  }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2.5px; }
+  .legend-label { font-size: 10.5px; font-weight: 600; color: #475569; letter-spacing: 0.2px; }
+
+  .footer { text-align: center; margin-top: 12px; font-size: 10.5px; color: #94A3B8; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    body { padding: 20px 12px 40px; }
+    .header h1 { font-size: 26px; }
+    .product-grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
+    .category-grid { grid-template-columns: 1fr; }
+    .nav-instructions { gap: 12px; }
+    .nav-sep { display: none; }
+    .legend { gap: 12px; }
+  }
+  @media (max-width: 480px) {
+    .product-grid.cols-2, .product-grid.cols-3 { grid-template-columns: 1fr; }
+    .layer-desc { padding-left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="app"></div>
+
+<script>
+const layers = [
+  {
+    id: "citizen", number: "01", title: "Citizen Experience Layer",
+    subtitle: "The Front Door", color: "#0EA5E9",
+    gradient: "linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%)",
+    description: "Branded, accessible, self-service interfaces for tribal citizens",
+    products: [
+      { name: "Experience Cloud", icon: "🌐", desc: "Branded citizen portal with personalized self-service experiences" },
+      { name: "Slack", icon: "💬", desc: "Internal collaboration and citizen community engagement channels" },
+      { name: "Voice (Service Cloud)", icon: "📞", desc: "Telephony integration for live agent support and IVR routing" },
+      { name: "SMS", icon: "📱", desc: "Two-way text messaging for appointment reminders, status alerts, and outreach" },
+      { name: "Email", icon: "📧", desc: "Automated notifications, case updates, and marketing communications" },
+    ],
+    detail: null,
+  },
+  {
+    id: "agentforce", number: "02", title: "Agentforce",
+    subtitle: "Citizen & Employee Agents", color: "#8B5CF6",
+    gradient: "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
+    description: "AI-powered autonomous agents that handle citizen inquiries and accelerate staff workflows",
+    products: [
+      { name: "Agent Scripts", icon: "📜", desc: "Pre-built conversational flows that guide citizens through common tasks like grant applications, benefit inquiries, and appointment scheduling" },
+      { name: "Agent Builder", icon: "🛠️", desc: "Low-code tools to design, train, and deploy custom agents tailored to tribal-specific processes and terminology" },
+      { name: "Observability", icon: "👁️", desc: "Real-time monitoring of agent performance, conversation quality, escalation rates, and citizen satisfaction scores" },
+      { name: "Orchestration", icon: "🎯", desc: "Intelligent routing and handoff between AI agents and human staff, ensuring complex cases reach the right team" },
+    ],
+    detail: null,
+  },
+  {
+    id: "citizen360", number: "03", title: "Citizen 360",
+    subtitle: "Unified Application Platform", color: "#10B981",
+    gradient: "linear-gradient(135deg, #10B981 0%, #059669 100%)",
+    description: "Comprehensive application ecosystem serving both standard enterprise and government-specific needs",
+    products: [],
+    detail: {
+      tiers: [
+        { label: "Platform Applications", color: "#10B981", items: [
+          { name: "Sales", icon: "📈", desc: "Pipeline management, lead tracking, forecasting, and opportunity management for revenue-generating tribal enterprises" },
+          { name: "Customer Service", icon: "🎧", desc: "Omnichannel case management, knowledge base, and agent workspace for citizen support teams" },
+          { name: "Field Service", icon: "🔧", desc: "Mobile workforce scheduling, dispatching, and real-time tracking for on-site inspections and maintenance" },
+          { name: "ITSM", icon: "🖥️", desc: "IT service desk, incident management, and change tracking for tribal technology infrastructure" },
+          { name: "HR", icon: "👥", desc: "Employee lifecycle management, onboarding, performance tracking, and tribal workforce development" },
+          { name: "Marketing", icon: "📣", desc: "Multi-channel outreach, journey builder, and personalized communications to engage tribal citizens" },
+          { name: "Commerce", icon: "🛒", desc: "Digital storefronts for fee collection, merchandise, and online transactions across tribal businesses" },
+          { name: "Supply Chain", icon: "📦", desc: "Inventory visibility, procurement tracking, and vendor management for tribal operations and enterprises" },
+        ]},
+        { label: "Public Sector & Tribal Solutions", color: "#047857", items: [
+          { name: "Grants", icon: "💰", desc: "End-to-end grant lifecycle from application intake and review to award disbursement and compliance reporting" },
+          { name: "Licensing", icon: "📋", desc: "Digital licensing workflows for fishing, hunting, business, and professional licenses with automated renewals" },
+          { name: "Permits", icon: "🏗️", desc: "Online permit applications, plan review routing, inspection scheduling, and status tracking for housing and construction" },
+          { name: "Emergency Mgmt", icon: "🚨", desc: "Crisis response coordination, resource mobilization, incident tracking, and emergency aid distribution" },
+          { name: "Case Management", icon: "📂", desc: "Unified case tracking for social services, citizen requests, investigations, and inter-departmental coordination" },
+          { name: "Benefits", icon: "🤝", desc: "Eligibility determination, benefit enrollment, disbursement tracking, and program compliance for tribal entitlements" },
+          { name: "Enrollment", icon: "✅", desc: "Tribal membership enrollment processing, identity verification, and citizenship documentation management" },
+          { name: "Education", icon: "🎓", desc: "Student services, scholarship management, academic program tracking, and educational resource coordination" },
+          { name: "Health", icon: "🏥", desc: "Health program management, patient outreach, appointment coordination, and wellness initiative tracking" },
+          { name: "Analytics", icon: "📊", desc: "Pre-built dashboards, KPI tracking, and AI-driven insights for tribal leadership decision-making across all programs" },
+        ]},
+      ],
+    },
+  },
+  {
+    id: "data360", number: "04", title: "Data 360",
+    subtitle: "Unified Citizen Profile", color: "#F59E0B",
+    gradient: "linear-gradient(135deg, #F59E0B 0%, #D97706 100%)",
+    description: "A single, trusted gold-standard profile for every tribal citizen — merging identity, health, financial, and program data into one actionable view",
+    products: [
+      { name: "CDP", icon: "🧬", desc: "Customer Data Platform that unifies citizen interactions across every touchpoint and channel" },
+      { name: "Federation", icon: "🔗", desc: "Query data in-place across distributed systems without moving or duplicating sensitive records" },
+      { name: "Structured Data", icon: "🗃️", desc: "Relational data from enrollment databases, ERP systems, and federal reporting sources" },
+      { name: "Unstructured Data", icon: "📑", desc: "Documents, images, PDFs, and scanned records from health, social, and identity systems" },
+      { name: "Zero Copy", icon: "🔒", desc: "Access external data lakes and warehouses without replication — reducing risk and maintaining sovereignty" },
+      { name: "Real-Time", icon: "⚡", desc: "Live data streams ensuring citizen profiles reflect the most current information from all connected sources" },
+    ],
+    detail: {
+      narrativeLabel: "How Unified Citizen Profiles Enhance Services",
+      narrative: "By resolving data from external sources — enrollment databases, BIA records, public health systems, ERP platforms, and identity providers — Data 360 creates a Unified Citizen Profile that empowers tribal staff to see the whole person. When a citizen contacts the tribe, staff instantly see their enrollment status, active benefits, grant history, health program participation, and pending applications in one view. This eliminates the need for citizens to repeat their story across departments and enables proactive outreach — like automatically notifying eligible members of new grant opportunities or flagging lapsed benefits for re-enrollment.",
+    },
+  },
+  {
+    id: "integration", number: "05", title: "Integration Layer",
+    subtitle: "Connected Ecosystem", color: "#EC4899",
+    gradient: "linear-gradient(135deg, #EC4899 0%, #DB2777 100%)",
+    description: "Enterprise integration fabric connecting Salesforce to every external system in the tribal ecosystem",
+    products: [
+      { name: "MuleSoft", icon: "🔌", desc: "API-led connectivity to external data sources — real-time data flows from enrollment databases, ERP systems, BIA interfaces, and health record platforms. Pre-built connectors accelerate integration with federal systems and legacy tribal databases." },
+      { name: "Informatica", icon: "🗂️", desc: "Master Data Management ensuring data quality, deduplication, and lineage across all external sources. Cleanses and harmonizes records from vital records systems, credit services, MDM platforms, and social service integrations before they reach the citizen profile." },
+    ],
+    detail: {
+      narrativeLabel: "Bidirectional Data Flow",
+      narrative: "External data sources feed through MuleSoft & Informatica into Data 360, where identity resolution creates the Unified Citizen Profile. This enriched profile powers every application in Citizen 360, informs Agentforce AI agents, and delivers personalized experiences at the front door.",
+    },
+  },
+  {
+    id: "external", number: "06", title: "External Data Sources",
+    subtitle: "Tribal Data Ecosystem", color: "#64748B",
+    gradient: "linear-gradient(135deg, #475569 0%, #334155 100%)",
+    description: "The universe of external systems that feed tribal citizen data into the platform",
+    products: [],
+    detail: {
+      categories: [
+        { label: "Identity & Enrollment", color: "#0EA5E9", items: ["Enrollment Databases", "Vital Records", "Identity Providers"] },
+        { label: "Operational & Financial", color: "#8B5CF6", items: ["ERP Systems", "Master Data Management", "Data Lakes"] },
+        { label: "Federal & National", color: "#F59E0B", items: ["U.S. Census", "Bureau of Indian Affairs", "Credit Services"] },
+        { label: "Health & Social", color: "#10B981", items: ["Public Health Records", "Social Service Integrations", "Emergency Systems"] },
+        { label: "Third-Party Applications", color: "#EC4899", items: ["Document Management", "Signature Platforms (DocuSign / Adobe Sign)", "Payment Processing"] },
+      ],
+    },
+  },
+];
+
+let activeLayer = null;
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function toggleLayer(id) {
+  activeLayer = activeLayer === id ? null : id;
+  render();
+}
+
+function getAllTierItems(detail) {
+  if (!detail || !detail.tiers) return [];
+  return detail.tiers.flatMap(t => t.items);
+}
+
+function renderChips(items, layerColor, isCategory) {
+  return items.map(item => {
+    if (isCategory) {
+      return `<div class="chip"><div class="chip-dot" style="background:${esc(item.color)}"></div><span class="chip-name">${esc(item.label)}</span></div>`;
+    }
+    const icon = item.icon || '';
+    const name = item.name || item;
+    return `<div class="chip"><span class="chip-icon">${icon}</span><span class="chip-name">${esc(name)}</span></div>`;
+  }).join('');
+}
+
+function renderProductGrid(products, color) {
+  const cols = products.length <= 2 ? 2 : products.length <= 4 ? 2 : 3;
+  return `<div class="product-grid cols-${cols}">
+    ${products.map(p => `
+      <div class="product-card" style="background:${color}0a;border:1px solid ${color}1f">
+        <div class="product-card-title"><span class="p-icon">${p.icon}</span>${esc(p.name)}</div>
+        <div class="product-card-desc">${esc(p.desc)}</div>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function renderTierGrid(detail, color) {
+  const items = getAllTierItems(detail);
+  return `<div class="product-grid cols-3">
+    ${items.map(item => `
+      <div class="product-card" style="background:${color}0a;border:1px solid ${color}1f">
+        <div class="product-card-title"><span class="p-icon">${item.icon}</span>${esc(item.name)}</div>
+        ${item.desc ? `<div class="product-card-desc">${esc(item.desc)}</div>` : ''}
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function renderNarrative(detail, color) {
+  if (!detail || !detail.narrative) return '';
+  return `<div class="narrative" style="background:${color}0a;border:1px solid ${color}22;border-left:3px solid ${color}">
+    <div class="narrative-label" style="color:${color}">${esc(detail.narrativeLabel || 'Details')}</div>
+    <div class="narrative-text">${esc(detail.narrative)}</div>
+  </div>`;
+}
+
+function renderCategories(detail) {
+  if (!detail || !detail.categories) return '';
+  return `<div class="category-grid">
+    ${detail.categories.map(cat => `
+      <div class="category-card" style="border-top:3px solid ${cat.color}">
+        <div class="category-label" style="color:${cat.color}">${esc(cat.label)}</div>
+        ${cat.items.map((item, i) => `<div class="category-item" ${i < cat.items.length - 1 ? '' : 'style="border-bottom:none"'}>${esc(item)}</div>`).join('')}
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function render() {
+  const isAnyActive = activeLayer !== null;
+
+  let html = `
+    <div class="header">
+      <div class="header-tag">Salesforce Platform Architecture</div>
+      <h1>Tribal Government<br>Citizen Services Platform</h1>
+      <p>A six-layer architecture delivering unified, intelligent, and accessible digital services for tribal citizens and staff</p>
+    </div>
+
+    <div class="video-wrap">
+      <div class="video-bar"><span>🎬</span><span>Tribal Government Overview</span></div>
+      <div class="video-container">
+        <iframe src="https://play.vidyard.com/Z1pzqJtCyGY5vuTCs5kFwt" allow="autoplay; fullscreen" allowfullscreen title="Tribal Government Overview"></iframe>
+      </div>
+    </div>
+
+    <div class="nav-instructions">
+      <div class="nav-item"><div class="nav-icon">👆</div><div class="nav-text"><strong>Click</strong> any layer to expand details</div></div>
+      <div class="nav-sep"></div>
+      <div class="nav-item"><div class="nav-icon">👆</div><div class="nav-text"><strong>Click again</strong> to collapse</div></div>
+      <div class="nav-sep"></div>
+      <div class="nav-item"><div class="nav-icon">🔍</div><div class="nav-text"><strong>Scroll down</strong> to explore all six layers</div></div>
+    </div>
+  `;
+
+  layers.forEach((layer, idx) => {
+    const isActive = activeLayer === layer.id;
+    const isDimmed = isAnyActive && !isActive;
+    const borderColor = isActive ? layer.color : '#E8ECF1';
+    const shadow = isActive ? `0 8px 32px ${layer.color}15, 0 0 0 1px ${layer.color}25` : '0 1px 4px rgba(0,0,0,0.03)';
+    const numberBg = isActive ? layer.gradient : `${layer.color}0d`;
+    const numberColor = isActive ? '#FFF' : layer.color;
+    const toggleBg = isActive ? `${layer.color}1f` : '#F1F5F9';
+    const toggleRotate = isActive ? 'rotate(180deg)' : 'rotate(0deg)';
+
+    // Collapsed chips
+    let chipsHTML = '';
+    if (layer.products.length > 0) {
+      chipsHTML = `<div class="chips">${renderChips(layer.products, layer.color, false)}</div>`;
+    } else if (layer.detail && layer.detail.tiers && !isActive) {
+      chipsHTML = `<div class="chips">${renderChips(getAllTierItems(layer.detail), layer.color, false)}</div>`;
+    } else if (layer.detail && layer.detail.categories && !isActive) {
+      chipsHTML = `<div class="chips">${renderChips(layer.detail.categories, layer.color, true)}</div>`;
+    }
+
+    // Expanded content
+    let expandedHTML = '';
+    if (layer.products.length > 0) expandedHTML += renderProductGrid(layer.products, layer.color);
+    if (layer.detail && layer.detail.tiers) expandedHTML += renderTierGrid(layer.detail, layer.color);
+    if (layer.detail && layer.detail.narrative) expandedHTML += renderNarrative(layer.detail, layer.color);
+    if (layer.detail && layer.detail.categories) expandedHTML += renderCategories(layer.detail);
+
+    html += `
+      <div class="layer-card ${isActive ? 'active' : ''} ${isDimmed ? 'dimmed' : ''}"
+           style="border-color:${borderColor};box-shadow:${shadow}"
+           onclick="toggleLayer('${layer.id}')">
+        <div class="layer-header">
+          <div class="layer-number" style="background:${numberBg};color:${numberColor}">${layer.number}</div>
+          <div style="flex:1;min-width:0">
+            <div class="layer-title">${esc(layer.title)}</div>
+            <div class="layer-subtitle" style="color:${layer.color}">${esc(layer.subtitle)}</div>
+          </div>
+          <div class="layer-toggle" style="background:${toggleBg};transform:${toggleRotate}">▾</div>
+        </div>
+        <div class="layer-desc">${esc(layer.description)}</div>
+        ${chipsHTML}
+        <div class="expanded-content ${isActive ? 'open' : ''}">
+          <div class="expanded-inner" style="border-top:1px solid ${layer.color}1f">
+            ${expandedHTML}
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Connector
+    if (idx < layers.length - 1) {
+      const nextColor = layers[idx + 1].color;
+      html += `
+        <div class="connector">
+          <div class="connector-inner">
+            <div class="connector-line" style="background:linear-gradient(to bottom, ${layer.color}66, ${nextColor}66)"></div>
+            <div class="connector-arrow" style="border-color:${nextColor}99"></div>
+          </div>
+        </div>
+      `;
+    }
+  });
+
+  // Legend
+  html += `<div class="legend">`;
+  layers.forEach(l => {
+    const op = (isAnyActive && activeLayer !== l.id) ? '0.35' : '1';
+    html += `<div class="legend-item" style="opacity:${op}" onclick="toggleLayer('${l.id}')">
+      <div class="legend-dot" style="background:${l.gradient}"></div>
+      <span class="legend-label">${l.number} ${esc(l.subtitle)}</span>
+    </div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="footer">Salesforce Tribal Government Architecture</div>`;
+
+  document.getElementById('app').innerHTML = html;
+}
+
+render();
+</script>
+</body>
+</html>
